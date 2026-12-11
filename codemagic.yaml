@@ -1,0 +1,17 @@
+workflows:
+  android-build:
+    name: AI Tech Update Android — test APK
+    # Android builds run on Codemagic Linux machines (no Mac needed).
+    instance_type: linux
+    max_build_duration: 30
+    environment:
+      java: 17
+    scripts:
+      # Debug APK on purpose for the first test builds: it is signed with the
+      # standard debug key, so it can be sideloaded straight onto a test phone
+      # with no keystore to manage. Release signing gets set up at the Google
+      # Play publishing step, not before.
+      - name: Build debug APK
+        script: bash gradlew assembleDebug
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
