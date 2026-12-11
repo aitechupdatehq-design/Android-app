@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Launch theme only; the UI itself is Compose with the brand navy. -->
+    <style name="Theme.AITechUpdate" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#07182B</item>
+        <item name="android:statusBarColor">#07182B</item>
+        <item name="android:navigationBarColor">#07182B</item>
+    </style>
+</resources>
