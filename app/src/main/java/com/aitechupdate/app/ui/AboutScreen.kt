@@ -15,6 +15,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -24,8 +26,10 @@ import com.aitechupdate.app.ui.components.LabelChip
 @Composable
 fun AboutScreen(viewModel: FeedViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val videos = viewModel.videos().size
-    val articles = viewModel.articles().size
+    val state by viewModel.state.collectAsState()
+    val stories = (state as? FeedUiState.Loaded)?.stories.orEmpty()
+    val videos = stories.count { it.isVideo && it.youtubeId != null }
+    val articles = stories.count { it.isArticle }
 
     fun open(url: String) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
