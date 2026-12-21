@@ -70,6 +70,7 @@ fun SettingsScreen(viewModel: FeedViewModel, modifier: Modifier = Modifier) {
         Text(
             text = when {
                 loaded == null -> "Stories have not loaded yet."
+                refreshing -> "Refreshing stories."
                 loaded.offline -> "Showing saved stories. The live feed did not load."
                 else -> "Showing the live feed."
             },
