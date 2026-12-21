@@ -17,8 +17,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Version parity with the iOS app (Andrew's rule: same version on every platform).
-        versionCode = 5
-        versionName = "2.0"
+        versionCode = 6
+        versionName = "3.1"
     }
 
     // Play upload signing (Dec 6, 2026): credentials come from the
@@ -85,4 +85,6 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(libs.junit)
 }

@@ -1,10 +1,13 @@
 package com.aitechupdate.app.ui
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aitechupdate.app.data.FeedCategory
 import com.aitechupdate.app.data.FeedRepository
+import com.aitechupdate.app.data.HonestyFilter
 import com.aitechupdate.app.data.Story
+import com.aitechupdate.app.data.UserLibrary
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,16 +15,24 @@ import kotlinx.coroutines.launch
 
 sealed interface FeedUiState {
     data object Loading : FeedUiState
-    data class Loaded(val stories: List<Story>) : FeedUiState
+    data class Loaded(
+        val stories: List<Story>,
+        val offline: Boolean,
+        val generated: String?,
+        val lastRefreshMillis: Long
+    ) : FeedUiState
     data class Error(val message: String) : FeedUiState
 }
 
-class FeedViewModel(
-    private val repository: FeedRepository = FeedRepository()
-) : ViewModel() {
+class FeedViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = FeedRepository(application)
+    val library = UserLibrary(application)
 
     private val _state = MutableStateFlow<FeedUiState>(FeedUiState.Loading)
     val state: StateFlow<FeedUiState> = _state.asStateFlow()
+
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
 
     private val _category = MutableStateFlow(FeedCategory.HOME)
     val category: StateFlow<FeedCategory> = _category.asStateFlow()
@@ -35,28 +46,65 @@ class FeedViewModel(
     }
 
     fun refresh() {
-        _state.value = FeedUiState.Loading
+        if (_refreshing.value) return
         viewModelScope.launch {
-            _state.value = runCatching { repository.fetchFeed() }
-                .map { feed ->
-                    // Newest first; the feed is already date-ordered, sorting
-                    // keeps that guarantee even if a publish ever lands out of order.
-                    FeedUiState.Loaded(feed.stories.sortedByDescending { it.date })
+            _refreshing.value = true
+            if (_state.value !is FeedUiState.Loaded) {
+                val cached = repository.readCache()
+                if (cached != null) {
+                    _state.value = FeedUiState.Loaded(
+                        stories = cached.stories.sortedByDescending { it.date },
+                        offline = true,
+                        generated = cached.generated,
+                        lastRefreshMillis = library.lastRefreshMillis()
+                    )
+                } else {
+                    _state.value = FeedUiState.Loading
                 }
-                .getOrElse { FeedUiState.Error(it.message ?: "Could not load the feed.") }
+            }
+            val fetched = runCatching { repository.fetchFeed() }
+            fetched.onSuccess { feed ->
+                val now = System.currentTimeMillis()
+                library.setLastRefreshMillis(now)
+                _state.value = FeedUiState.Loaded(
+                    stories = feed.stories.sortedByDescending { it.date },
+                    offline = false,
+                    generated = feed.generated,
+                    lastRefreshMillis = now
+                )
+            }.onFailure { error ->
+                val current = _state.value
+                _state.value = if (current is FeedUiState.Loaded) {
+                    current.copy(offline = true)
+                } else {
+                    FeedUiState.Error(error.message ?: "Could not load the feed.")
+                }
+            }
+            _refreshing.value = false
         }
     }
 
     fun storyById(id: String): Story? =
         (state.value as? FeedUiState.Loaded)?.stories?.firstOrNull { it.id == id }
 
+    fun stories(): List<Story> =
+        (state.value as? FeedUiState.Loaded)?.stories.orEmpty()
+
+    fun videos(): List<Story> = stories().filter { it.isVideo && it.youtubeId != null }
+
+    fun articles(): List<Story> = stories().filter { it.isArticle }
+
     fun visibleStories(): List<Story> {
-        val loaded = state.value as? FeedUiState.Loaded ?: return emptyList()
         val selected = category.value
-        return if (selected.feedValue == null) {
-            loaded.stories
-        } else {
-            loaded.stories.filter { it.category == selected.feedValue }
-        }
+        val all = stories()
+        return if (selected.feedValue == null) all else all.filter { it.category == selected.feedValue }
     }
+
+    fun search(query: String): List<Story> {
+        if (query.isBlank()) return emptyList()
+        return stories().filter { it.matchesQuery(query) }
+    }
+
+    fun savedStories(savedIds: Set<String>): List<Story> =
+        stories().filter { it.id in savedIds }
 }

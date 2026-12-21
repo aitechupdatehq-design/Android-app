@@ -1,28 +1,31 @@
 package com.aitechupdate.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aitechupdate.app.data.FeedCategory
+import com.aitechupdate.app.ui.components.ChipRow
+import com.aitechupdate.app.ui.components.EmptyStories
+import com.aitechupdate.app.ui.components.FeedGate
+import com.aitechupdate.app.ui.components.OfflineBanner
 import com.aitechupdate.app.ui.components.StoryCard
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: FeedViewModel,
@@ -31,78 +34,113 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val category by viewModel.category.collectAsState()
+    val refreshing by viewModel.refreshing.collectAsState()
 
-    Column(modifier = modifier.fillMaxSize()) {
-        ScrollableTabRow(
-            selectedTabIndex = FeedCategory.entries.indexOf(category),
-            containerColor = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.primary,
-            edgePadding = 8.dp
+    FeedGate(state = state, onRetry = { viewModel.refresh() }) {
+        val loaded = state as FeedUiState.Loaded
+        val filter = category
+        val recentVideos = loaded.stories.filter { story ->
+            story.isVideo && story.youtubeId != null && when (filter) {
+                FeedCategory.HOME -> !story.isShort
+                FeedCategory.SHORTS -> story.isShort
+                else -> story.category == filter.feedValue && !story.isShort
+            }
+        }.take(8)
+        val shorts = loaded.stories.filter { it.isShort && it.youtubeId != null }
+        val articles = loaded.stories.filter { story ->
+            story.isArticle && (filter == FeedCategory.HOME || story.category == filter.feedValue)
+        }.take(4)
+
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { viewModel.refresh() },
+            modifier = modifier.fillMaxSize()
         ) {
-            FeedCategory.entries.forEach { entry ->
-                Tab(
-                    selected = entry == category,
-                    onClick = { viewModel.selectCategory(entry) },
-                    text = { Text(entry.tabTitle) }
-                )
-            }
-        }
-
-        when (val current = state) {
-            is FeedUiState.Loading -> Box(
+            LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
+                contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                CircularProgressIndicator()
-            }
-
-            is FeedUiState.Error -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = "Couldn't load the latest stories.",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = current.message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
-                    )
-                    Button(onClick = { viewModel.refresh() }) {
-                        Text("Try again")
-                    }
-                }
-            }
-
-            is FeedUiState.Loaded -> {
-                val stories = viewModel.visibleStories()
-                if (stories.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                item { OfflineBanner(loaded.offline) }
+                item {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(
-                            text = "No stories here yet.",
-                            style = MaterialTheme.typography.bodyLarge,
+                            text = "AI Tech Update",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = "Apple, AI, and the smart home — no hype, no fluff.",
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(stories, key = { it.id }) { story ->
-                            StoryCard(story = story, onClick = { onStoryClick(story.id) })
+                }
+                item {
+                    Text(
+                        text = "Recent",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+                item {
+                    ChipRow(
+                        labels = FeedCategory.entries.map { it.tabTitle },
+                        selected = filter.tabTitle,
+                        onSelect = { title ->
+                            FeedCategory.entries.firstOrNull { it.tabTitle == title }
+                                ?.let(viewModel::selectCategory)
                         }
+                    )
+                }
+                if (recentVideos.isEmpty()) {
+                    item { EmptyStories("No recent videos in this category.") }
+                } else {
+                    items(recentVideos, key = { "recent-${it.id}" }) { story ->
+                        StoryCard(
+                            story = story,
+                            onClick = { onStoryClick(story.id) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+                    }
+                }
+                if ((filter == FeedCategory.HOME || filter == FeedCategory.SHORTS) && shorts.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Shorts",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)
+                        )
+                    }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(shorts, key = { "short-${it.id}" }) { story ->
+                                StoryCard(
+                                    story = story,
+                                    onClick = { onStoryClick(story.id) },
+                                    compact = true
+                                )
+                            }
+                        }
+                    }
+                }
+                if (filter != FeedCategory.SHORTS && articles.isNotEmpty()) {
+                    item {
+                        Text(
+                            text = "Latest articles",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
+                        )
+                    }
+                    items(articles, key = { "article-${it.id}" }) { story ->
+                        StoryCard(
+                            story = story,
+                            onClick = { onStoryClick(story.id) },
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
                     }
                 }
             }
