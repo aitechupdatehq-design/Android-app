@@ -54,7 +54,9 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
                 if (cached != null) {
                     _state.value = FeedUiState.Loaded(
                         stories = cached.stories.sortedByDescending { it.date },
-                        offline = true,
+                        // The refresh is still running, so this is saved
+                        // content, not a failed load.
+                        offline = false,
                         generated = cached.generated,
                         lastRefreshMillis = library.lastRefreshMillis()
                     )
