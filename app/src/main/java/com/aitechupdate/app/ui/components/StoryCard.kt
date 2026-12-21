@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -21,26 +22,32 @@ import coil3.compose.AsyncImage
 import com.aitechupdate.app.data.Story
 
 @Composable
-fun StoryCard(story: Story, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun StoryCard(
+    story: Story,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = if (compact) modifier.width(220.dp) else modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Column {
-            if (story.image != null) {
+            val image = story.displayImage
+            if (image != null) {
                 AsyncImage(
-                    model = story.image,
+                    model = image,
                     contentDescription = story.imageAlt ?: story.title,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
+                        .aspectRatio(if (story.isShort && compact) 9f / 16f else 16f / 9f)
                 )
             }
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(if (compact) 12.dp else 16.dp)) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -51,7 +58,7 @@ fun StoryCard(story: Story, onClick: () -> Unit, modifier: Modifier = Modifier) 
                 Text(
                     text = story.title,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 3,
+                    maxLines = if (compact) 2 else 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
@@ -60,7 +67,7 @@ fun StoryCard(story: Story, onClick: () -> Unit, modifier: Modifier = Modifier) 
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (!story.summary.isNullOrBlank()) {
+                if (!compact && !story.summary.isNullOrBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = story.summary,

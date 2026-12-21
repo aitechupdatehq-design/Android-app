@@ -27,7 +27,13 @@ import com.aitechupdate.app.data.Story
 import com.aitechupdate.app.ui.components.LabelChip
 
 @Composable
-fun StoryDetailScreen(story: Story, modifier: Modifier = Modifier) {
+fun StoryDetailScreen(
+    story: Story,
+    saved: Boolean,
+    onToggleSaved: () -> Unit,
+    onPlay: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
 
     fun openUrl(url: String) {
@@ -38,7 +44,7 @@ fun StoryDetailScreen(story: Story, modifier: Modifier = Modifier) {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, story.title)
-            putExtra(Intent.EXTRA_TEXT, "${story.title}\n${story.url}")
+            putExtra(Intent.EXTRA_TEXT, "${story.title}\n${story.readerUrl}")
         }
         context.startActivity(Intent.createChooser(intent, "Share story"))
     }
@@ -48,9 +54,10 @@ fun StoryDetailScreen(story: Story, modifier: Modifier = Modifier) {
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
     ) {
-        if (story.image != null) {
+        val image = story.displayImage
+        if (image != null) {
             AsyncImage(
-                model = story.image,
+                model = image,
                 contentDescription = story.imageAlt ?: story.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
@@ -76,9 +83,9 @@ fun StoryDetailScreen(story: Story, modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(16.dp))
 
-            // 36 of 78 feed stories have no written article (older video/short
-            // entries). Fall back to the summary, then to a watch prompt —
-            // never render an empty story.
+            // Older video and short entries can have no written article.
+            // Fall back to the summary, then to a watch prompt, so no
+            // story ever renders blank.
             val body = story.article?.takeIf { it.isNotBlank() }
                 ?: story.summary?.takeIf { it.isNotBlank() }
             if (body != null) {
@@ -94,18 +101,43 @@ fun StoryDetailScreen(story: Story, modifier: Modifier = Modifier) {
                     }
             } else {
                 Text(
-                    text = "This story was published as a video. Watch it on YouTube:",
+                    text = "This story was published as a video. Watch it here or on YouTube.",
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
 
             Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = { openUrl(story.url) },
+            if (story.youtubeId != null) {
+                Button(
+                    onClick = { onPlay(story.youtubeId) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Play")
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            if (story.websiteUrl != null) {
+                OutlinedButton(
+                    onClick = { openUrl(story.websiteUrl) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Open on the website")
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            OutlinedButton(
+                onClick = { openUrl(story.watchUrl ?: story.url) },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(if (story.youtubeId != null) "Watch on YouTube" else "Open source")
+            }
+            Spacer(Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onToggleSaved,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (saved) "Remove from saved" else "Save story")
             }
             Spacer(Modifier.height(10.dp))
             OutlinedButton(
