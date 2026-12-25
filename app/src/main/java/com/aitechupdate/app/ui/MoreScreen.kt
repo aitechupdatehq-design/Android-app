@@ -29,7 +29,7 @@ fun MoreScreen(
     val context = LocalContext.current
     val version = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "3.1"
+    }.getOrNull() ?: "3.3.1"
 
     Column(
         modifier = modifier

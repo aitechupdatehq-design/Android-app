@@ -1,7 +1,5 @@
 package com.aitechupdate.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,13 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aitechupdate.app.data.ChannelLinks
+import com.aitechupdate.app.data.IntentHelper
 
 @Composable
 fun SupportScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
 
     fun open(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        IntentHelper.openExternalUrl(context, url)
     }
 
     Column(

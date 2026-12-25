@@ -1,7 +1,5 @@
 package com.aitechupdate.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.aitechupdate.app.data.ChannelLinks
+import com.aitechupdate.app.data.IntentHelper
 
 /**
  * Dedicated contact page required by the Google Play News and Magazines
@@ -55,14 +55,11 @@ fun ContactScreen() {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "aitechupdatehq@gmail.com",
+            text = ChannelLinks.EMAIL,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable {
-                val intent = Intent(Intent.ACTION_SENDTO).apply {
-                    data = Uri.parse("mailto:aitechupdatehq@gmail.com")
-                }
-                context.startActivity(intent)
+                IntentHelper.openEmail(context, ChannelLinks.EMAIL)
             }
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -72,13 +69,11 @@ fun ContactScreen() {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "https://aitechupdate.ca/contact",
+            text = ChannelLinks.CONTACT,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://aitechupdate.ca/contact"))
-                )
+                IntentHelper.openExternalUrl(context, ChannelLinks.CONTACT)
             }
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -88,16 +83,11 @@ fun ContactScreen() {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "https://aitechupdate.ca/editorial-guidelines",
+            text = ChannelLinks.EDITORIAL,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable {
-                context.startActivity(
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse("https://aitechupdate.ca/editorial-guidelines")
-                    )
-                )
+                IntentHelper.openExternalUrl(context, ChannelLinks.EDITORIAL)
             }
         )
         Spacer(modifier = Modifier.height(24.dp))

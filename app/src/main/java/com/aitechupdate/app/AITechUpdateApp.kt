@@ -94,7 +94,7 @@ private fun AppScaffold(feedViewModel: FeedViewModel) {
     val savedIds by feedViewModel.library.savedIds.collectAsState()
 
     fun openStory(id: String) {
-        navController.navigate("story/$id")
+        navController.navigate("story/${android.net.Uri.encode(id)}")
     }
 
     Scaffold(
@@ -188,14 +188,16 @@ private fun AppScaffold(feedViewModel: FeedViewModel) {
                 arguments = listOf(navArgument("storyId") { type = NavType.StringType })
             ) { entry ->
                 val storyId = entry.arguments?.getString("storyId")
-                val story = storyId?.let { feedViewModel.storyById(it) }
                 val state by feedViewModel.state.collectAsState()
+                val story = (state as? FeedUiState.Loaded)?.stories?.firstOrNull { it.id == storyId }
                 when {
                     story != null -> StoryDetailScreen(
                         story = story,
                         saved = story.id in savedIds,
                         onToggleSaved = { feedViewModel.library.toggleSaved(story.id) },
-                        onPlay = { youtubeId -> navController.navigate("play/$youtubeId") }
+                        onPlay = { youtubeId ->
+                            navController.navigate("play/${android.net.Uri.encode(youtubeId)}")
+                        }
                     )
                     state is FeedUiState.Loading -> Text("Loading…")
                     else -> Text("Story not found.")
