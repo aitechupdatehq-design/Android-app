@@ -1,7 +1,5 @@
 package com.aitechupdate.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -23,6 +21,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.aitechupdate.app.data.IntentHelper
 import com.aitechupdate.app.data.Story
 import com.aitechupdate.app.ui.components.LabelChip
 
@@ -37,16 +36,16 @@ fun StoryDetailScreen(
     val context = LocalContext.current
 
     fun openUrl(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        IntentHelper.openExternalUrl(context, url)
     }
 
     fun share() {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, story.title)
-            putExtra(Intent.EXTRA_TEXT, "${story.title}\n${story.readerUrl}")
-        }
-        context.startActivity(Intent.createChooser(intent, "Share story"))
+        IntentHelper.shareText(
+            context = context,
+            subject = story.title,
+            text = "${story.title}\n${story.readerUrl}",
+            chooserTitle = "Share story"
+        )
     }
 
     Column(
@@ -108,18 +107,20 @@ fun StoryDetailScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            if (story.youtubeId != null) {
+            val youtubeId = story.youtubeId
+            if (youtubeId != null) {
                 Button(
-                    onClick = { onPlay(story.youtubeId) },
+                    onClick = { onPlay(youtubeId) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Play")
                 }
                 Spacer(Modifier.height(10.dp))
             }
-            if (story.websiteUrl != null) {
+            val websiteUrl = story.websiteUrl
+            if (websiteUrl != null) {
                 OutlinedButton(
-                    onClick = { openUrl(story.websiteUrl) },
+                    onClick = { openUrl(websiteUrl) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Open on the website")

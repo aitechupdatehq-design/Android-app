@@ -20,4 +20,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "AITechUpdateAndroid"
-include(":app")
+include(":core", ":app", ":wear", ":tv")

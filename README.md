@@ -1,10 +1,11 @@
-# AI Tech Update — Android app
+# AI Tech Update — Android app (Phone, Wear OS & Android TV)
 
-The native Android twin of the AI Tech Update iOS app: same stories, same
-honesty labels, same navy/lime design, same version number (3.1 — version
-parity with iOS is the standing rule on every platform).
+The native Android twin of the AI Tech Update Apple apps: same stories, same
+honesty labels, same navy/lime design, same version number (3.3.1 — version
+parity with Apple is the standing rule on every platform).
 
-Built with Kotlin + Jetpack Compose (Material 3).
+Built with Kotlin + Jetpack Compose (Material 3 for phone, Wear Compose
+Material 3 for Wear OS, and Compose for TV Material 3 for Android TV / Google TV).
 
 ## How the feed works
 
@@ -64,18 +65,32 @@ ahead. Push notifications, Play Billing, and a home-screen widget stay
 later work. Read Aloud stays hidden until the feed publishes narrated
 audio.
 
+## Modules
+
+- `:core` — shared feed models, HTTPS/YouTube-ID validation, OkHttp repository, disk cache, brand colors, and safe intent helpers.
+- `:app` — phone and tablet app (`versionCode = 7`, `versionName = "3.3.1"`).
+- `:wear` — standalone Wear OS watch app (`versionCode = 1000007`, `versionName = "3.3.1"`).
+- `:tv` — Android TV / Google TV Leanback app (`versionCode = 2000007`, `versionName = "3.3.1"`).
+
+All three apps share `applicationId = "com.aitechupdate.app"` so they distribute under one Google Play listing.
+
 ## Building
 
-CI: Codemagic, workflow `android-build` in `codemagic.yaml` (Linux instance)
-runs `./gradlew assembleDebug` and publishes the APK as a build artifact.
-Debug is deliberate for now — it sideloads onto a test phone with no keystore
-to manage. Release signing is a Play-publishing step, not a build step.
+CI: Codemagic in `codemagic.yaml` (Linux instance):
+- `android-build` runs unit tests and builds debug APKs for `:app`, `:wear`, and `:tv`.
+- `android-release` runs unit tests and builds release AABs (plus R8 mapping and native debug symbols) for `:app`, `:wear`, and `:tv`.
 
-Locally: JDK 17 + Android SDK (platform 37.1), then `./gradlew assembleDebug`.
-Unit checks: `./gradlew testDebugUnitTest`.
+Locally (JDK 17 + Android SDK platform 37.1):
+```bash
+./gradlew :core:testDebugUnitTest :app:testDebugUnitTest
+./gradlew :app:assembleDebug :wear:assembleDebug :tv:assembleDebug
+./gradlew :app:bundleRelease :wear:bundleRelease :tv:bundleRelease
+```
+
+See [docs/GOOGLE_PLAY.md](docs/GOOGLE_PLAY.md) for the Google Play publishing checklist, signing setup, Wear OS & TV tracks, privacy policy requirements, and store listing copy.
 
 ## Honest status
 
 **Nothing is on Google Play.** There is no Play developer account yet
 (US$25 one-time, only when Andrew says publish), no release keystore, and no
-store listing. The app exists as source code and sideloadable test APKs only.
+store listing. The apps exist as source code, test APKs, and unsigned release bundles until signing and Play Console setup are completed.

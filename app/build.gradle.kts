@@ -16,9 +16,9 @@ android {
         applicationId = "com.aitechupdate.app"
         minSdk = 26
         targetSdk = 36
-        // Version parity with the iOS app (Andrew's rule: same version on every platform).
-        versionCode = 6
-        versionName = "3.1"
+        // Version parity with the Apple apps (Andrew's rule: same version on every platform).
+        versionCode = 7
+        versionName = "3.3.1"
     }
 
     // Play upload signing (Dec 6, 2026): credentials come from the
@@ -64,6 +64,8 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
 
