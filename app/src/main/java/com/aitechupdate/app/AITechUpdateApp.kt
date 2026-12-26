@@ -169,6 +169,7 @@ private fun AppScaffold(feedViewModel: FeedViewModel) {
             }
             composable("more") {
                 MoreScreen(
+                    viewModel = feedViewModel,
                     onAbout = { navController.navigate("about") },
                     onSettings = { navController.navigate("settings") },
                     onSaved = { navController.navigate("saved") },
@@ -181,8 +182,8 @@ private fun AppScaffold(feedViewModel: FeedViewModel) {
             composable("saved") {
                 SavedScreen(viewModel = feedViewModel, onStoryClick = ::openStory)
             }
-            composable("support") { SupportScreen() }
-            composable("contact") { ContactScreen() }
+            composable("support") { SupportScreen(feedViewModel) }
+            composable("contact") { ContactScreen(feedViewModel) }
             composable(
                 route = "story/{storyId}",
                 arguments = listOf(navArgument("storyId") { type = NavType.StringType })

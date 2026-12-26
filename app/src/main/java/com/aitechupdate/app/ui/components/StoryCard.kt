@@ -63,7 +63,12 @@ fun StoryCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "${story.formattedDate} · ${story.type.replaceFirstChar { it.uppercase() }}",
+                    text = buildString {
+                        append(story.formattedDate)
+                        append(" · ")
+                        append(story.type.replaceFirstChar { it.uppercase() })
+                        if (story.audioUrl != null) append(" · Audio")
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -19,6 +19,12 @@ class UserLibrary(context: Context) {
     private val _textSize = MutableStateFlow(prefs.getString(KEY_TEXT_SIZE, TEXT_SYSTEM) ?: TEXT_SYSTEM)
     val textSize: StateFlow<String> = _textSize.asStateFlow()
 
+    private val _refreshOnLaunch = MutableStateFlow(prefs.getBoolean(KEY_REFRESH_ON_LAUNCH, true))
+    val refreshOnLaunch: StateFlow<Boolean> = _refreshOnLaunch.asStateFlow()
+
+    private val _dismissedBannerId = MutableStateFlow(prefs.getString(KEY_DISMISSED_BANNER_ID, "").orEmpty())
+    val dismissedBannerId: StateFlow<String> = _dismissedBannerId.asStateFlow()
+
     fun isSaved(id: String): Boolean = id in _savedIds.value
 
     fun toggleSaved(id: String) {
@@ -28,6 +34,11 @@ class UserLibrary(context: Context) {
         _savedIds.value = next
     }
 
+    fun clearSaved() {
+        prefs.edit().remove(KEY_SAVED).apply()
+        _savedIds.value = emptySet()
+    }
+
     fun setTextSize(value: String) {
         val normalized = when (value) {
             TEXT_SMALL, TEXT_LARGE, TEXT_XLARGE -> value
@@ -35,6 +46,16 @@ class UserLibrary(context: Context) {
         }
         prefs.edit().putString(KEY_TEXT_SIZE, normalized).apply()
         _textSize.value = normalized
+    }
+
+    fun setRefreshOnLaunch(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_REFRESH_ON_LAUNCH, enabled).apply()
+        _refreshOnLaunch.value = enabled
+    }
+
+    fun dismissBanner(id: String) {
+        prefs.edit().putString(KEY_DISMISSED_BANNER_ID, id).apply()
+        _dismissedBannerId.value = id
     }
 
     fun lastRefreshMillis(): Long = prefs.getLong(KEY_LAST_REFRESH, 0L)
@@ -53,5 +74,7 @@ class UserLibrary(context: Context) {
         private const val KEY_SAVED = "saved_story_ids"
         private const val KEY_TEXT_SIZE = "text_size"
         private const val KEY_LAST_REFRESH = "last_feed_refresh"
+        private const val KEY_REFRESH_ON_LAUNCH = "refresh_on_launch"
+        private const val KEY_DISMISSED_BANNER_ID = "dismissed_banner_id"
     }
 }

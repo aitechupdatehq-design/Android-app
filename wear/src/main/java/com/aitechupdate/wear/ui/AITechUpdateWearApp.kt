@@ -273,6 +273,19 @@ private fun WearStoryScreen(story: Story?) {
                     )
                 }
             }
+            if (story.audioUrl != null) {
+                item {
+                    Text(
+                        text = "Narrated audio is available in the phone app.",
+                        fontSize = 11.sp,
+                        color = OnNavyMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                }
+            }
             item {
                 Text(
                     text = "Open on phone or TV for the full story and video.",

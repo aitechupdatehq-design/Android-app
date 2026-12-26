@@ -4,9 +4,9 @@ This repository now builds all three Android form factors under the **same packa
 
 | Module | Form factor | `applicationId` | `versionCode` | `versionName` | `minSdk` | `targetSdk` | Artifact |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `:app` | Phone & tablet | `com.aitechupdate.app` | `7` | `3.3.1` | `26` | `36` | `app/build/outputs/bundle/release/app-release.aab` |
-| `:wear` | Wear OS (standalone) | `com.aitechupdate.app` | `1000007` | `3.3.1` | `26` | `36` | `wear/build/outputs/bundle/release/wear-release.aab` |
-| `:tv` | Android TV / Google TV | `com.aitechupdate.app` | `2000007` | `3.3.1` | `26` | `36` | `tv/build/outputs/bundle/release/tv-release.aab` |
+| `:app` | Phone & tablet | `com.aitechupdate.app` | `8` | `3.4` | `26` | `36` | `app/build/outputs/bundle/release/app-release.aab` |
+| `:wear` | Wear OS (standalone) | `com.aitechupdate.app` | `1000008` | `3.4` | `26` | `36` | `wear/build/outputs/bundle/release/wear-release.aab` |
+| `:tv` | Android TV / Google TV | `com.aitechupdate.app` | `2000008` | `3.4` | `26` | `36` | `tv/build/outputs/bundle/release/tv-release.aab` |
 
 Shared feed parsing, URL validation, caching, brand colors, and safe intent helpers live in `:core`.
 
@@ -71,7 +71,9 @@ In **Play Console → Setup → Advanced settings → Form factors**:
   - Data encrypted in transit: **Yes** (HTTPS only; `usesCleartextTraffic="false"` on all three apps).
   - Note: Embedded YouTube player (`youtube-nocookie.com`) and Coil image loads contact YouTube/image hosts directly; disclose if needed per Google Play's third-party WebView guidance.
 - **Content rating (IARC):** News/tech commentary, no violence/gambling/user-generated chat.
-- **Payments policy review note:** `SupportScreen` opens external web links for voluntary one-time tips/donations via Stripe/PayPal and grants no in-app digital perks. Double-check during Play review: Google Play allows peer-to-peer creator tips outside Play Billing when 100% goes to the creator and no digital content/perks are unlocked; be aware that third-party payment processing fees can occasionally prompt reviewer questions.
+- **Payments policy review note:**
+  - **Merch store (`https://aitechupdate-merch.netlify.app`):** sells physical goods (apparel, mugs, desk mats, phone cases) on the web via Stripe/Printful — physical merchandise is exempt from Google Play Billing.
+  - **Donations (`SupportScreen`):** opens external web links for voluntary one-time tips/donations via Stripe/PayPal and grants no in-app digital perks. Double-check during Play review: Google Play allows peer-to-peer creator tips outside Play Billing when 100% goes to the creator and no digital content/perks are unlocked; third-party processing fees can occasionally prompt reviewer questions.
 - **Required visual assets:**
   - App icon (512×512 PNG)
   - Feature graphic (1024×500 PNG)

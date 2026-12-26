@@ -17,8 +17,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // Version parity with the Apple apps (Andrew's rule: same version on every platform).
-        versionCode = 7
-        versionName = "3.3.1"
+        versionCode = 8
+        versionName = "3.4"
     }
 
     // Play upload signing (Dec 6, 2026): credentials come from the

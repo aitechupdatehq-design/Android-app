@@ -11,6 +11,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -24,8 +26,9 @@ import com.aitechupdate.app.data.IntentHelper
  * showing the developer's contact information.
  */
 @Composable
-fun ContactScreen() {
+fun ContactScreen(viewModel: FeedViewModel) {
     val context = LocalContext.current
+    val config by viewModel.config.collectAsState()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -55,11 +58,11 @@ fun ContactScreen() {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = ChannelLinks.EMAIL,
+            text = config.supportEmail,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable {
-                IntentHelper.openEmail(context, ChannelLinks.EMAIL)
+                IntentHelper.openEmail(context, config.supportEmail)
             }
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -69,11 +72,11 @@ fun ContactScreen() {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = ChannelLinks.CONTACT,
+            text = config.supportUrl,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable {
-                IntentHelper.openExternalUrl(context, ChannelLinks.CONTACT)
+                IntentHelper.openExternalUrl(context, config.supportUrl)
             }
         )
         Spacer(modifier = Modifier.height(20.dp))
@@ -88,6 +91,20 @@ fun ContactScreen() {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable {
                 IntentHelper.openExternalUrl(context, ChannelLinks.EDITORIAL)
+            }
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        Text(
+            text = "Privacy policy",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = config.privacyUrl,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable {
+                IntentHelper.openExternalUrl(context, config.privacyUrl)
             }
         )
         Spacer(modifier = Modifier.height(24.dp))

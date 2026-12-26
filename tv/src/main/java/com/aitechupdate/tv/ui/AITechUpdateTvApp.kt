@@ -69,6 +69,7 @@ import com.aitechupdate.tv.ui.theme.OnNavyMuted
 fun AITechUpdateTvApp(viewModel: TvFeedViewModel = viewModel()) {
     val navController = rememberNavController()
     val state by viewModel.state.collectAsState()
+    val config by viewModel.config.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
     val category by viewModel.category.collectAsState()
 
@@ -83,6 +84,7 @@ fun AITechUpdateTvApp(viewModel: TvFeedViewModel = viewModel()) {
             composable("browse") {
                 TvBrowseScreen(
                     state = state,
+                    config = config,
                     category = category,
                     refreshing = refreshing,
                     onSelectCategory = viewModel::selectCategory,
@@ -116,6 +118,7 @@ fun AITechUpdateTvApp(viewModel: TvFeedViewModel = viewModel()) {
 @Composable
 private fun TvBrowseScreen(
     state: TvFeedState,
+    config: com.aitechupdate.app.data.RemoteConfigSet,
     category: FeedCategory,
     refreshing: Boolean,
     onSelectCategory: (FeedCategory) -> Unit,
@@ -147,7 +150,7 @@ private fun TvBrowseScreen(
             contentAlignment = Alignment.Center
         ) {
             LaunchedEffect(Unit) {
-                runCatching { retryFocus.requestFocus() }
+                try { retryFocus.requestFocus() } catch (_: IllegalStateException) {}
             }
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -174,7 +177,7 @@ private fun TvBrowseScreen(
 
         is TvFeedState.Loaded -> {
             LaunchedEffect(Unit) {
-                runCatching { firstChipFocus.requestFocus() }
+                try { firstChipFocus.requestFocus() } catch (_: IllegalStateException) {}
             }
 
             val recentVideos = state.stories.filter { story ->
@@ -220,6 +223,14 @@ private fun TvBrowseScreen(
                                 text = "Offline — showing saved stories",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = Amber
+                            )
+                        }
+                        config.activeBanner?.let { banner ->
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                text = banner.text,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Lime
                             )
                         }
                         Spacer(Modifier.height(16.dp))
@@ -287,6 +298,24 @@ private fun TvBrowseScreen(
                             title = "Latest Articles",
                             stories = articles,
                             onStoryClick = onStoryClick
+                        )
+                    }
+                }
+
+                item {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 48.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "Merch store: ${config.merchStoreUrl.removePrefix("https://")}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Lime
+                        )
+                        Text(
+                            text = config.merchTrackingNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OnNavyMuted
                         )
                     }
                 }
@@ -399,7 +428,7 @@ private fun TvStoryDetailScreen(
 ) {
     val primaryFocus = remember { FocusRequester() }
     LaunchedEffect(story?.id) {
-        runCatching { primaryFocus.requestFocus() }
+        try { primaryFocus.requestFocus() } catch (_: IllegalStateException) {}
     }
 
     if (story == null) {

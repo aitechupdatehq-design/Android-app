@@ -1,7 +1,7 @@
 # AI Tech Update — Android app (Phone, Wear OS & Android TV)
 
 The native Android twin of the AI Tech Update Apple apps: same stories, same
-honesty labels, same navy/lime design, same version number (3.3.1 — version
+honesty labels, same navy/lime design, same version number (3.4 — version
 parity with Apple is the standing rule on every platform).
 
 Built with Kotlin + Jetpack Compose (Material 3 for phone, Wear Compose
@@ -10,10 +10,11 @@ Material 3 for Wear OS, and Compose for TV Material 3 for Android TV / Google TV
 ## How the feed works
 
 There is no Android-specific backend. The app fetches the exact same public
-`content.json` the iOS app and aitechupdate.ca read:
+`content.json` and `remote-config.json` the Apple apps and aitechupdate.ca read:
 
 ```
 https://basxgjldmehvfoduhhfy.supabase.co/storage/v1/object/public/feed/content.json
+https://basxgjldmehvfoduhhfy.supabase.co/storage/v1/object/public/feed/remote-config.json
 ```
 
 Top level: `{ generated, channel, stories: [...] }`. Each story has `id`,
@@ -36,41 +37,43 @@ the app handles that:
 - Feed links are checked before use: YouTube IDs must look like YouTube
   IDs, and story, image, and website links must be https.
 
-The last successful feed is saved on the phone. If a later refresh fails,
-the app keeps showing those stories and says it is offline.
+The last successful feed and remote config are saved on the device. If a later
+refresh fails, the app keeps showing those stories and says it is offline.
 
 Honesty chips follow the brand rules: CONFIRMED filled lime `#A3E635`,
 RUMOUR filled amber `#F59E0B`, REPORTED outline. Background navy `#07182B`.
 
 ## What the app includes
 
-- **Home** — recent videos, a Shorts rail, and the latest articles, with
-  All / Apple / AI / Rumours / Shorts filters and pull to refresh.
+- **Home** — dismissible remote announcement banner, recent videos, a Shorts
+  rail, and the latest articles, with All / Apple / AI / Rumours / Shorts
+  filters and pull to refresh.
 - **Watch** — the channel's videos and Shorts, with search, category
   filters, and saved-only. A story can play in the app or open on YouTube.
 - **Read** — written articles, searchable and filterable by category and
   honesty label.
 - **Search** — one search across videos and articles.
-- **Story** — the article, honesty chips, save, share, the website page,
-  and the original source.
-- **More** — About, Settings (text size, refresh, story count), saved
-  stories, support donations, and the contact page required for a news
-  app.
+- **Story** — Read Aloud narration playback when `audioUrl` is present,
+  article text, honesty chips, save, share, the website page, and the
+  original source.
+- **More** — About, Settings (text size, refresh-on-launch, clear cache,
+  refresh, story count), saved stories (with type filters and clear all),
+  **Merch store** (`aitechupdate-merch.netlify.app` with shipping/tracking
+  note), support donations, privacy policy, and the contact page required
+  for a news app.
 - Saved stories stay on this phone. They are not synced to an account.
 
 ## Not in this build
 
-Accounts, synced bookmarks, story alerts, and Plus membership are still
-ahead. Push notifications, Play Billing, and a home-screen widget stay
-later work. Read Aloud stays hidden until the feed publishes narrated
-audio.
+Accounts, synced bookmarks, story alerts, support chat, and Plus membership
+(Google Play Billing) are still ahead.
 
 ## Modules
 
-- `:core` — shared feed models, HTTPS/YouTube-ID validation, OkHttp repository, disk cache, brand colors, and safe intent helpers.
-- `:app` — phone and tablet app (`versionCode = 7`, `versionName = "3.3.1"`).
-- `:wear` — standalone Wear OS watch app (`versionCode = 1000007`, `versionName = "3.3.1"`).
-- `:tv` — Android TV / Google TV Leanback app (`versionCode = 2000007`, `versionName = "3.3.1"`).
+- `:core` — shared feed models, `RemoteConfig`, HTTPS/YouTube-ID validation, OkHttp repositories, disk cache, brand colors, and safe intent helpers.
+- `:app` — phone and tablet app (`versionCode = 8`, `versionName = "3.4"`).
+- `:wear` — standalone Wear OS watch app (`versionCode = 1000008`, `versionName = "3.4"`).
+- `:tv` — Android TV / Google TV Leanback app (`versionCode = 2000008`, `versionName = "3.4"`).
 
 All three apps share `applicationId = "com.aitechupdate.app"` so they distribute under one Google Play listing.
 

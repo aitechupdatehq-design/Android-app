@@ -48,6 +48,11 @@ class FeedRepository(
             ?.takeIf { it.stories.isNotEmpty() }
     }
 
+    suspend fun clearCache(): Boolean = withContext(Dispatchers.IO) {
+        if (!cacheFile.exists()) return@withContext true
+        cacheFile.delete()
+    }
+
     private fun decode(body: String): Feed {
         val parsed = json.decodeFromString<Feed>(body)
         val stories = parsed.stories.mapNotNull { it.sanitized() }

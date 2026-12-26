@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aitechupdate.app.data.FeedCategory
 import com.aitechupdate.app.data.FeedRepository
+import com.aitechupdate.app.data.RemoteConfigRepository
+import com.aitechupdate.app.data.RemoteConfigSet
 import com.aitechupdate.app.data.Story
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,9 +21,13 @@ sealed interface TvFeedState {
 
 class TvFeedViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = FeedRepository(application)
+    private val configRepository = RemoteConfigRepository(application)
 
     private val _state = MutableStateFlow<TvFeedState>(TvFeedState.Loading)
     val state: StateFlow<TvFeedState> = _state.asStateFlow()
+
+    private val _config = MutableStateFlow(RemoteConfigSet.DEFAULT)
+    val config: StateFlow<RemoteConfigSet> = _config.asStateFlow()
 
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
@@ -30,6 +36,10 @@ class TvFeedViewModel(application: Application) : AndroidViewModel(application) 
     val category: StateFlow<FeedCategory> = _category.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            configRepository.readCache()?.let { _config.value = it }
+            configRepository.fetchConfig()?.let { _config.value = it }
+        }
         refresh()
     }
 
@@ -41,6 +51,9 @@ class TvFeedViewModel(application: Application) : AndroidViewModel(application) 
         if (_refreshing.value) return
         viewModelScope.launch {
             _refreshing.value = true
+            launch {
+                configRepository.fetchConfig()?.let { _config.value = it }
+            }
             if (_state.value !is TvFeedState.Loaded) {
                 val cached = repository.readCache()
                 if (cached != null) {
