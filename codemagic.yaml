@@ -1,25 +1,37 @@
 workflows:
   android-build:
-    name: AI Tech Update Android — test APK
+    name: AI Tech Update — debug APKs (phone, Wear OS, TV)
     instance_type: linux
     max_build_duration: 30
     environment:
       java: 17
     scripts:
-      - name: Build debug APK
-        script: bash gradlew assembleDebug
+      - name: Run shared unit tests
+        script: ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest
+      - name: Build debug APKs
+        script: ./gradlew :app:assembleDebug :wear:assembleDebug :tv:assembleDebug
     artifacts:
       - app/build/outputs/apk/debug/*.apk
+      - wear/build/outputs/apk/debug/*.apk
+      - tv/build/outputs/apk/debug/*.apk
   android-release:
-    name: AI Tech Update Android — release AAB (unsigned)
+    name: AI Tech Update — release AABs (phone, Wear OS, TV)
     instance_type: linux
     max_build_duration: 30
     environment:
       java: 17
     scripts:
-      - name: Build unsigned release bundle
-        script: bash gradlew bundleRelease
+      - name: Run shared unit tests
+        script: ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest
+      - name: Build release app bundles
+        script: ./gradlew :app:bundleRelease :wear:bundleRelease :tv:bundleRelease
     artifacts:
       - app/build/outputs/bundle/release/*.aab
+      - wear/build/outputs/bundle/release/*.aab
+      - tv/build/outputs/bundle/release/*.aab
       - app/build/outputs/native-debug-symbols/release/*.zip
+      - wear/build/outputs/native-debug-symbols/release/*.zip
+      - tv/build/outputs/native-debug-symbols/release/*.zip
       - app/build/outputs/mapping/release/mapping.txt
+      - wear/build/outputs/mapping/release/mapping.txt
+      - tv/build/outputs/mapping/release/mapping.txt

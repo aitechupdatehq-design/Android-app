@@ -1,7 +1,5 @@
 package com.aitechupdate.app.ui
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,21 +9,26 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.aitechupdate.app.data.ChannelLinks
+import com.aitechupdate.app.data.IntentHelper
 
 @Composable
-fun SupportScreen(modifier: Modifier = Modifier) {
+fun SupportScreen(viewModel: FeedViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val config by viewModel.config.collectAsState()
 
     fun open(url: String) {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        IntentHelper.openExternalUrl(context, url)
     }
 
     Column(
@@ -37,26 +40,79 @@ fun SupportScreen(modifier: Modifier = Modifier) {
         Text(text = "Support AI Tech Update", style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "The channel is free for everyone, and it stays that way. If it has helped you, a one-time donation helps keep it going — no hype, no pressure.",
+            text = config.supportIntro,
             style = MaterialTheme.typography.bodyLarge
         )
+
+        Spacer(Modifier.height(20.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(text = "Merch store", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Tees, hoodies, mugs, desk mats, phone cases, and seasonal gear — made to order in Canada. Prices are CAD before tax, with shipping calculated at checkout from Printful's actual rates.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(
+                    onClick = { open(config.merchStoreUrl) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Shop merch store")
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = config.merchTrackingNote,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
         Spacer(Modifier.height(20.dp))
         Text(text = "Donate once", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "One-time support, handled securely on the web.",
+            text = config.donateSubtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(12.dp))
-        Button(onClick = { open(ChannelLinks.DONATE_CARD) }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { open(config.donateCardUrl) }, modifier = Modifier.fillMaxWidth()) {
             Text("Donate by card")
         }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = { open(ChannelLinks.DONATE_PAYPAL) }, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { open(config.donatePayPalUrl) }, modifier = Modifier.fillMaxWidth()) {
             Text("Donate with PayPal")
         }
+
         Spacer(Modifier.height(20.dp))
+        Text(text = "Help & policies", style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = config.helpSubtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = { IntentHelper.openEmail(context, config.supportEmail) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Email the team")
+        }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = { open(config.privacyUrl) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Privacy policy")
+        }
+        Spacer(Modifier.height(16.dp))
         Text(
             text = "Plus membership is not offered in the Android app yet.",
             style = MaterialTheme.typography.bodySmall,

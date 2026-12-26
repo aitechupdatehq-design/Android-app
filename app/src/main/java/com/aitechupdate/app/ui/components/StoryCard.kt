@@ -63,14 +63,20 @@ fun StoryCard(
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "${story.formattedDate} · ${story.type.replaceFirstChar { it.uppercase() }}",
+                    text = buildString {
+                        append(story.formattedDate)
+                        append(" · ")
+                        append(story.type.replaceFirstChar { it.uppercase() })
+                        if (story.audioUrl != null) append(" · Audio")
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (!compact && !story.summary.isNullOrBlank()) {
+                val summary = story.summary
+                if (!compact && !summary.isNullOrBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = story.summary,
+                        text = summary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,

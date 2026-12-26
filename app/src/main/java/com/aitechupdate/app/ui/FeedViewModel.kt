@@ -5,7 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.aitechupdate.app.data.FeedCategory
 import com.aitechupdate.app.data.FeedRepository
-import com.aitechupdate.app.data.HonestyFilter
+import com.aitechupdate.app.data.RemoteConfigRepository
+import com.aitechupdate.app.data.RemoteConfigSet
 import com.aitechupdate.app.data.Story
 import com.aitechupdate.app.data.UserLibrary
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +27,14 @@ sealed interface FeedUiState {
 
 class FeedViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = FeedRepository(application)
+    private val configRepository = RemoteConfigRepository(application)
     val library = UserLibrary(application)
 
     private val _state = MutableStateFlow<FeedUiState>(FeedUiState.Loading)
     val state: StateFlow<FeedUiState> = _state.asStateFlow()
+
+    private val _config = MutableStateFlow(RemoteConfigSet.DEFAULT)
+    val config: StateFlow<RemoteConfigSet> = _config.asStateFlow()
 
     private val _refreshing = MutableStateFlow(false)
     val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
@@ -38,7 +43,28 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
     val category: StateFlow<FeedCategory> = _category.asStateFlow()
 
     init {
-        refresh()
+        loadOnLaunch()
+    }
+
+    private fun loadOnLaunch() {
+        viewModelScope.launch {
+            configRepository.readCache()?.let { _config.value = it }
+            configRepository.fetchConfig()?.let { _config.value = it }
+        }
+        viewModelScope.launch {
+            val cached = repository.readCache()
+            if (cached != null) {
+                _state.value = FeedUiState.Loaded(
+                    stories = cached.stories.sortedByDescending { it.date },
+                    offline = false,
+                    generated = cached.generated,
+                    lastRefreshMillis = library.lastRefreshMillis()
+                )
+            }
+            if (cached == null || library.refreshOnLaunch.value) {
+                refresh()
+            }
+        }
     }
 
     fun selectCategory(category: FeedCategory) {
@@ -49,6 +75,9 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
         if (_refreshing.value) return
         viewModelScope.launch {
             _refreshing.value = true
+            launch {
+                configRepository.fetchConfig()?.let { _config.value = it }
+            }
             if (_state.value !is FeedUiState.Loaded) {
                 val cached = repository.readCache()
                 if (cached != null) {
@@ -83,6 +112,13 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             _refreshing.value = false
+        }
+    }
+
+    fun clearCache(onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val cleared = repository.clearCache()
+            onDone(cleared)
         }
     }
 

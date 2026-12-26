@@ -12,13 +12,17 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aitechupdate.app.data.ChannelLinks
+import com.aitechupdate.app.data.IntentHelper
 
 @Composable
 fun MoreScreen(
+    viewModel: FeedViewModel,
     onAbout: () -> Unit,
     onSettings: () -> Unit,
     onSaved: () -> Unit,
@@ -27,9 +31,7 @@ fun MoreScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val version = runCatching {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    }.getOrNull() ?: "3.1"
+    val config by viewModel.config.collectAsState()
 
     Column(
         modifier = modifier
@@ -40,14 +42,15 @@ fun MoreScreen(
         MoreRow("Settings", "Text size, refresh, and feed status", onSettings)
         MoreRow("Saved stories", "Stories saved on this phone", onSaved)
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-        MoreRow("Support the channel", "One-time donations on the web", onSupport)
+        MoreRow("Merch store", "Made-to-order tees, hoodies, mugs, and gear", {
+            IntentHelper.openExternalUrl(context, config.merchStoreUrl)
+        })
+        MoreRow("Support the channel", "Merch, one-time donations, and help", onSupport)
         MoreRow("Contact", "Publisher details and editorial guidelines", onContact)
+        MoreRow("Privacy policy", "How this app handles data on your device", {
+            IntentHelper.openExternalUrl(context, config.privacyUrl)
+        })
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-        ListItem(
-            supportingContent = { Text(version) }
-        ) {
-            Text("Version")
-        }
         ListItem(
             supportingContent = { Text(ChannelLinks.HANDLE) }
         ) {

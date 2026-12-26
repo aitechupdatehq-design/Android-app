@@ -10,13 +10,17 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
@@ -37,17 +41,32 @@ private const val PLAYER_REFERER = "https://com.aitechupdate.app"
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PlayerScreen(youtubeId: String, modifier: Modifier = Modifier) {
-    val safeId = FeedLinkValidator.sanitizedYouTubeId(youtubeId) ?: return
+    val safeId = FeedLinkValidator.sanitizedYouTubeId(youtubeId)
+    if (safeId == null) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("This video isn't available.")
+        }
+        return
+    }
+
     val activity = LocalContext.current as? Activity
     val lifecycleOwner = LocalLifecycleOwner.current
-    val holder = remember { PlayerHolder() }
-    var fullscreen by remember { mutableStateOf(false) }
+    val holder = remember(safeId) { PlayerHolder() }
+    var fullscreen by remember(safeId) { mutableStateOf(false) }
 
     BackHandler(enabled = fullscreen) {
         holder.exitFullscreen()
     }
 
     DisposableEffect(lifecycleOwner, holder) {
+        if (!lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            holder.pause()
+        } else {
+            holder.resume()
+        }
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> holder.pause()
@@ -62,12 +81,15 @@ fun PlayerScreen(youtubeId: String, modifier: Modifier = Modifier) {
         }
     }
 
-    AndroidView(
-        modifier = modifier.fillMaxSize(),
-        factory = { context ->
-            holder.create(context, activity, safeId) { fullscreen = it }
-        }
-    )
+    key(safeId) {
+        AndroidView(
+            modifier = modifier.fillMaxSize(),
+            factory = { context ->
+                val initiallyPaused = !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                holder.create(context, activity, safeId, initiallyPaused) { fullscreen = it }
+            }
+        )
+    }
 }
 
 private class PlayerHolder {
@@ -77,15 +99,20 @@ private class PlayerHolder {
     private var customCallback: WebChromeClient.CustomViewCallback? = null
     private var activity: Activity? = null
     private var onFullscreen: (Boolean) -> Unit = {}
+    private var isPaused: Boolean = false
 
     fun create(
         context: Context,
         activity: Activity?,
         youtubeId: String,
+        initiallyPaused: Boolean,
         onFullscreen: (Boolean) -> Unit
     ): FrameLayout {
         this.activity = activity
         this.onFullscreen = onFullscreen
+        if (initiallyPaused) {
+            isPaused = true
+        }
         val frame = FrameLayout(context)
         val player = WebView(context).apply {
             layoutParams = FrameLayout.LayoutParams(
@@ -142,15 +169,21 @@ private class PlayerHolder {
         frame.addView(player)
         webView = player
         container = frame
+        if (isPaused) {
+            player.onPause()
+            player.pauseTimers()
+        }
         return frame
     }
 
     fun pause() {
+        isPaused = true
         webView?.onPause()
         webView?.pauseTimers()
     }
 
     fun resume() {
+        isPaused = false
         webView?.onResume()
         webView?.resumeTimers()
     }
@@ -168,6 +201,9 @@ private class PlayerHolder {
     fun destroy() {
         exitFullscreen()
         webView?.apply {
+            if (isPaused) {
+                resumeTimers()
+            }
             stopLoading()
             loadUrl("about:blank")
             destroy()

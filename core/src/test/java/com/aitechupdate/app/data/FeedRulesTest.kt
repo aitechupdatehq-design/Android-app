@@ -45,6 +45,37 @@ class FeedRulesTest {
         assertEquals("https://openai.com/index/example/", article?.url)
     }
 
+    @Test
+    fun validatesRemoteConfigAndMerchDefaults() {
+        val valid = RemoteConfigSet(
+            schemaVersion = 1,
+            links = RemoteConfigSet.Links(
+                merchStore = "https://aitechupdate-merch.netlify.app",
+                privacy = "https://aitechupdate.ca/#privacy"
+            ),
+            banner = RemoteConfigSet.Banner(
+                enabled = true,
+                id = "holiday-merch",
+                text = "Holiday merch is open.",
+                linkURL = "https://aitechupdate-merch.netlify.app"
+            )
+        ).validated()
+        assertEquals("https://aitechupdate-merch.netlify.app", valid?.merchStoreUrl)
+        assertEquals("holiday-merch", valid?.activeBanner?.id)
+
+        val badLink = RemoteConfigSet(
+            schemaVersion = 1,
+            links = RemoteConfigSet.Links(merchStore = "http://insecure.example")
+        ).validated()
+        assertNull(badLink)
+
+        val futureSchema = RemoteConfigSet(schemaVersion = 99).validated()
+        assertNull(futureSchema)
+
+        assertEquals(ChannelLinks.MERCH_STORE, RemoteConfigSet.DEFAULT.merchStoreUrl)
+        assertEquals(ChannelLinks.MERCH_TRACKING_NOTE, RemoteConfigSet.DEFAULT.merchTrackingNote)
+    }
+
     private fun story(
         category: String = "apple",
         type: String = "article",

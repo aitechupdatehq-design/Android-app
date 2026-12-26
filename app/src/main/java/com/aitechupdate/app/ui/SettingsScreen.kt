@@ -1,6 +1,8 @@
 package com.aitechupdate.app.ui
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,10 +10,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.aitechupdate.app.data.UserLibrary
@@ -22,9 +30,12 @@ import java.util.Date
 @Composable
 fun SettingsScreen(viewModel: FeedViewModel, modifier: Modifier = Modifier) {
     val textSize by viewModel.library.textSize.collectAsState()
+    val refreshOnLaunch by viewModel.library.refreshOnLaunch.collectAsState()
+    val savedIds by viewModel.library.savedIds.collectAsState()
     val state by viewModel.state.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
     val loaded = state as? FeedUiState.Loaded
+    var cacheMessage by remember { mutableStateOf<String?>(null) }
 
     val sizeLabel = when (textSize) {
         UserLibrary.TEXT_SMALL -> "Small"
@@ -58,14 +69,61 @@ fun SettingsScreen(viewModel: FeedViewModel, modifier: Modifier = Modifier) {
                 )
             }
         )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                Text(text = "Refresh on launch", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Check for new stories automatically when the app opens.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = refreshOnLaunch,
+                onCheckedChange = { viewModel.library.setRefreshOnLaunch(it) }
+            )
+        }
         Button(
-            onClick = { viewModel.refresh() },
+            onClick = {
+                cacheMessage = null
+                viewModel.refresh()
+            },
             enabled = !refreshing,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(if (refreshing) "Refreshing…" else "Refresh stories now")
+        }
+        OutlinedButton(
+            onClick = {
+                viewModel.clearCache { ok ->
+                    cacheMessage = if (ok) {
+                        "Saved feed cache cleared."
+                    } else {
+                        "Couldn't clear the saved feed cache."
+                    }
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            Text("Clear saved feed cache")
+        }
+        cacheMessage?.let { message ->
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
         }
         Text(
             text = when {
@@ -79,7 +137,7 @@ fun SettingsScreen(viewModel: FeedViewModel, modifier: Modifier = Modifier) {
         )
         if (loaded != null) {
             Text(
-                text = "${loaded.stories.size} stories",
+                text = "${loaded.stories.size} stories · ${savedIds.size} saved",
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
