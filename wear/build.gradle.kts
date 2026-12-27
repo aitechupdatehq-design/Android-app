@@ -8,13 +8,18 @@ android {
     compileSdk = 37
     compileSdkMinor = 1
 
+    val ciBuildNumber = System.getenv("PROJECT_BUILD_NUMBER")?.toIntOrNull()
+        ?: System.getenv("BUILD_NUMBER")?.toIntOrNull()
+        ?: 0
+
     defaultConfig {
         // Same applicationId as the phone app so Wear OS distributes under the
         // same Google Play listing, with a distinct versionCode range.
+        // Auto-increments on every Codemagic build via PROJECT_BUILD_NUMBER.
         applicationId = "com.aitechupdate.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1_000_009
+        versionCode = 1_000_009 + ciBuildNumber
         versionName = "3.4"
     }
 

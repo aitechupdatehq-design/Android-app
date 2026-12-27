@@ -12,12 +12,17 @@ android {
     compileSdk = 37
     compileSdkMinor = 1
 
+    val ciBuildNumber = System.getenv("PROJECT_BUILD_NUMBER")?.toIntOrNull()
+        ?: System.getenv("BUILD_NUMBER")?.toIntOrNull()
+        ?: 0
+
     defaultConfig {
         applicationId = "com.aitechupdate.app"
         minSdk = 26
         targetSdk = 36
         // Version parity with the Apple apps (Andrew's rule: same version on every platform).
-        versionCode = 8
+        // Auto-increments on every Codemagic build via PROJECT_BUILD_NUMBER.
+        versionCode = 9 + ciBuildNumber
         versionName = "3.4"
     }
 

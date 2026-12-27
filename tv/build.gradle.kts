@@ -8,13 +8,18 @@ android {
     compileSdk = 37
     compileSdkMinor = 1
 
+    val ciBuildNumber = System.getenv("PROJECT_BUILD_NUMBER")?.toIntOrNull()
+        ?: System.getenv("BUILD_NUMBER")?.toIntOrNull()
+        ?: 0
+
     defaultConfig {
         // Same applicationId as phone and Wear OS so all form factors share
         // one Google Play listing, with a distinct versionCode range.
+        // Auto-increments on every Codemagic build via PROJECT_BUILD_NUMBER.
         applicationId = "com.aitechupdate.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2_000_008
+        versionCode = 2_000_009 + ciBuildNumber
         versionName = "3.4"
     }
 
