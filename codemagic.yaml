@@ -39,6 +39,35 @@ workflows:
       - wear/build/outputs/mapping/release/mapping.txt
       - tv/build/outputs/mapping/release/mapping.txt
 
+  wear-release:
+    name: AI Tech Update — signed Wear OS release AAB only
+    instance_type: linux
+    max_build_duration: 20
+    environment:
+      java: 17
+      android_signing:
+        - aitechupdate_upload
+    scripts:
+      - name: Verify upload keystore is configured
+        script: |
+          if [ -z "${CM_KEYSTORE_PATH:-}" ] || [ ! -f "$CM_KEYSTORE_PATH" ]; then
+            echo "ERROR: Android keystore 'aitechupdate_upload' not found in Codemagic Code signing identities."
+            exit 1
+          fi
+      - name: Run shared core unit tests
+        script: ./gradlew :core:testDebugUnitTest
+      - name: Build signed Wear OS release app bundle
+        script: ./gradlew :wear:bundleRelease
+      - name: Verify Wear OS AAB signature
+        script: |
+          AAB="wear/build/outputs/bundle/release/wear-release.aab"
+          jarsigner -verify "$AAB" | grep -q "jar verified." || { echo "ERROR: $AAB is not signed!"; exit 1; }
+          echo "Verified signed Wear OS bundle: $AAB"
+    artifacts:
+      - wear/build/outputs/bundle/release/*.aab
+      - wear/build/outputs/native-debug-symbols/release/*.zip
+      - wear/build/outputs/mapping/release/mapping.txt
+
   export-upload-cert:
     name: Export upload_certificate.pem for Google Play key reset
     instance_type: linux

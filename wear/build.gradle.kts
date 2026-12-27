@@ -14,7 +14,7 @@ android {
         applicationId = "com.aitechupdate.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1_000_008
+        versionCode = 1_000_009
         versionName = "3.4"
     }
 
