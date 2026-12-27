@@ -3,6 +3,7 @@ package com.aitechupdate.wear.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aitechupdate.app.billing.PlusMembershipManager
 import com.aitechupdate.app.data.FeedRepository
 import com.aitechupdate.app.data.Story
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ sealed interface WearFeedState {
 
 class WearFeedViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = FeedRepository(application)
+    val membership = PlusMembershipManager(application)
 
     private val _state = MutableStateFlow<WearFeedState>(WearFeedState.Loading)
     val state: StateFlow<WearFeedState> = _state.asStateFlow()
@@ -27,6 +29,11 @@ class WearFeedViewModel(application: Application) : AndroidViewModel(application
 
     init {
         refresh()
+    }
+
+    override fun onCleared() {
+        membership.destroy()
+        super.onCleared()
     }
 
     fun refresh() {

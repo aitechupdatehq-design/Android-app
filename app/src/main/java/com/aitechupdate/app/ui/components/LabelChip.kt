@@ -26,7 +26,7 @@ import com.aitechupdate.app.ui.theme.Navy
 fun LabelChip(label: String, modifier: Modifier = Modifier) {
     val text = label.uppercase()
     when (label.trim()) {
-        "Confirmed" -> ChipShell(
+        "Confirmed", "Supporter" -> ChipShell(
             modifier = modifier,
             container = Lime,
             content = Navy,

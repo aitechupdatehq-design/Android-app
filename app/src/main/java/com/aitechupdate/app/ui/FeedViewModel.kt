@@ -3,6 +3,7 @@ package com.aitechupdate.app.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aitechupdate.app.billing.PlusMembershipManager
 import com.aitechupdate.app.data.FeedCategory
 import com.aitechupdate.app.data.FeedRepository
 import com.aitechupdate.app.data.RemoteConfigRepository
@@ -29,6 +30,7 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = FeedRepository(application)
     private val configRepository = RemoteConfigRepository(application)
     val library = UserLibrary(application)
+    val membership = PlusMembershipManager(application)
 
     private val _state = MutableStateFlow<FeedUiState>(FeedUiState.Loading)
     val state: StateFlow<FeedUiState> = _state.asStateFlow()
@@ -44,6 +46,11 @@ class FeedViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         loadOnLaunch()
+    }
+
+    override fun onCleared() {
+        membership.destroy()
+        super.onCleared()
     }
 
     private fun loadOnLaunch() {

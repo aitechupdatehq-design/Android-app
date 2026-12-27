@@ -3,6 +3,7 @@ package com.aitechupdate.tv.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.aitechupdate.app.billing.PlusMembershipManager
 import com.aitechupdate.app.data.FeedCategory
 import com.aitechupdate.app.data.FeedRepository
 import com.aitechupdate.app.data.RemoteConfigRepository
@@ -22,6 +23,7 @@ sealed interface TvFeedState {
 class TvFeedViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = FeedRepository(application)
     private val configRepository = RemoteConfigRepository(application)
+    val membership = PlusMembershipManager(application)
 
     private val _state = MutableStateFlow<TvFeedState>(TvFeedState.Loading)
     val state: StateFlow<TvFeedState> = _state.asStateFlow()
@@ -41,6 +43,11 @@ class TvFeedViewModel(application: Application) : AndroidViewModel(application) 
             configRepository.fetchConfig()?.let { _config.value = it }
         }
         refresh()
+    }
+
+    override fun onCleared() {
+        membership.destroy()
+        super.onCleared()
     }
 
     fun selectCategory(category: FeedCategory) {

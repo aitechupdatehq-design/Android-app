@@ -71,7 +71,11 @@ In **Play Console → Setup → Advanced settings → Form factors**:
   - Data encrypted in transit: **Yes** (HTTPS only; `usesCleartextTraffic="false"` on all three apps).
   - Note: Embedded YouTube player (`youtube-nocookie.com`) and Coil image loads contact YouTube/image hosts directly; disclose if needed per Google Play's third-party WebView guidance.
 - **Content rating (IARC):** News/tech commentary, no violence/gambling/user-generated chat.
-- **Payments policy review note:**
+- **Payments & subscriptions (`AI Tech Update Plus`):**
+  - **In-app subscriptions (Google Play Billing Library 9.2.1):** Create two subscriptions in **Play Console → Monetize with Play → Products → Subscriptions** matching the iOS product IDs 1:1:
+    - Monthly: `com.aitechupdate.app.plus.monthly` (with an active auto-renewing monthly base plan, plus optional free-trial introductory offer)
+    - Annual: `com.aitechupdate.app.plus.annual` (with an active auto-renewing yearly base plan)
+  - All three modules (`:app`, `:wear`, `:tv`) share `applicationId = "com.aitechupdate.app"` and query/acknowledge these exact two subscriptions automatically.
   - **Merch store (`https://aitechupdate-merch.netlify.app`):** sells physical goods (apparel, mugs, desk mats, phone cases) on the web via Stripe/Printful — physical merchandise is exempt from Google Play Billing.
   - **Donations (`SupportScreen`):** opens external web links for voluntary one-time tips/donations via Stripe/PayPal and grants no in-app digital perks. Double-check during Play review: Google Play allows peer-to-peer creator tips outside Play Billing when 100% goes to the creator and no digital content/perks are unlocked; third-party processing fees can occasionally prompt reviewer questions.
 - **Required visual assets:**

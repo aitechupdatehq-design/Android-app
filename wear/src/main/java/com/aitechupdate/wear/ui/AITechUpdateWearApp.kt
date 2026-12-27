@@ -1,5 +1,8 @@
 package com.aitechupdate.wear.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -9,10 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,6 +34,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
@@ -39,6 +45,9 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.aitechupdate.app.billing.PlusPlan
+import com.aitechupdate.app.billing.PlusProducts
+import com.aitechupdate.app.billing.PlusUiState
 import com.aitechupdate.app.data.Story
 import com.aitechupdate.wear.ui.theme.Amber
 import com.aitechupdate.wear.ui.theme.Lime
@@ -51,6 +60,7 @@ fun AITechUpdateWearApp(viewModel: WearFeedViewModel = viewModel()) {
     val navController = rememberSwipeDismissableNavController()
     val state by viewModel.state.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
+    val plus by viewModel.membership.state.collectAsState()
 
     AppScaffold(modifier = Modifier.background(Navy)) {
         SwipeDismissableNavHost(
@@ -61,8 +71,18 @@ fun AITechUpdateWearApp(viewModel: WearFeedViewModel = viewModel()) {
                 WearFeedScreen(
                     state = state,
                     refreshing = refreshing,
+                    isSupporter = plus.isSupporter,
                     onRefresh = { viewModel.refresh() },
+                    onOpenPlus = { navController.navigate("plus") },
                     onStoryClick = { id -> navController.navigate("story/${Uri.encode(id)}") }
+                )
+            }
+            composable("plus") {
+                WearPlusScreen(
+                    plus = plus,
+                    onRefresh = { viewModel.membership.refresh() },
+                    onPurchase = { activity, plan -> viewModel.membership.purchase(activity, plan) },
+                    onRestore = { viewModel.membership.restore() }
                 )
             }
             composable(
@@ -81,7 +101,9 @@ fun AITechUpdateWearApp(viewModel: WearFeedViewModel = viewModel()) {
 private fun WearFeedScreen(
     state: WearFeedState,
     refreshing: Boolean,
+    isSupporter: Boolean,
     onRefresh: () -> Unit,
+    onOpenPlus: () -> Unit,
     onStoryClick: (String) -> Unit
 ) {
     when (state) {
@@ -148,6 +170,20 @@ private fun WearFeedScreen(
                             )
                         }
                     }
+                    if (isSupporter) {
+                        item {
+                            Text(
+                                text = "PLUS SUPPORTER",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Lime,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 4.dp)
+                            )
+                        }
+                    }
                     if (state.offline) {
                         item {
                             Text(
@@ -200,10 +236,201 @@ private fun WearFeedScreen(
                             Text(if (refreshing) "Refreshing…" else "Refresh")
                         }
                     }
+                    item {
+                        FilledTonalButton(
+                            onClick = onOpenPlus,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp)
+                                .transformedHeight(this, transformationSpec),
+                            transformation = SurfaceTransformation(transformationSpec)
+                        ) {
+                            Text(if (isSupporter) "Plus · Active" else "AI Tech Update Plus")
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun WearPlusScreen(
+    plus: PlusUiState,
+    onRefresh: () -> Unit,
+    onPurchase: (Activity, PlusPlan) -> Unit,
+    onRestore: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = context.findWearActivity()
+    val columnState = rememberTransformingLazyColumnState()
+    val transformationSpec = rememberTransformationSpec()
+
+    LaunchedEffect(Unit) {
+        onRefresh()
+    }
+
+    ScreenScaffold(scrollState = columnState) { contentPadding ->
+        TransformingLazyColumn(
+            state = columnState,
+            contentPadding = contentPadding,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Navy)
+        ) {
+            item {
+                ListHeader(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .transformedHeight(this, transformationSpec),
+                    transformation = SurfaceTransformation(transformationSpec)
+                ) {
+                    Text(
+                        text = PlusProducts.TITLE,
+                        color = Lime,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+            if (plus.isSupporter) {
+                item {
+                    Text(
+                        text = "You're a supporter — thank you.",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Lime,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                item {
+                    Text(
+                        text = "Manage or cancel anytime in Google Play subscriptions on your phone.",
+                        fontSize = 11.sp,
+                        color = OnNavyMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    )
+                }
+            } else {
+                item {
+                    Text(
+                        text = "Back the channel directly — independent, ad-free Apple & AI news.",
+                        fontSize = 12.sp,
+                        color = OnNavyMuted,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (plus.hasAnyPlan) {
+                    plus.monthlyPlan?.let { monthly ->
+                        item {
+                            Button(
+                                onClick = { activity?.let { onPurchase(it, monthly) } },
+                                enabled = !plus.isWorking && activity != null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 6.dp)
+                                    .transformedHeight(this, transformationSpec),
+                                transformation = SurfaceTransformation(transformationSpec)
+                            ) {
+                                Text(
+                                    text = "${monthly.formattedPrice}/mo",
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                    plus.annualPlan?.let { annual ->
+                        item {
+                            FilledTonalButton(
+                                onClick = { activity?.let { onPurchase(it, annual) } },
+                                enabled = !plus.isWorking && activity != null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 4.dp)
+                                    .transformedHeight(this, transformationSpec),
+                                transformation = SurfaceTransformation(transformationSpec)
+                            ) {
+                                Text(
+                                    text = "${annual.formattedPrice}/yr",
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    item {
+                        Text(
+                            text = if (plus.isLoadingProducts) {
+                                "Checking Google Play plans…"
+                            } else {
+                                "Membership isn't available right now — please check back soon."
+                            },
+                            fontSize = 11.sp,
+                            color = OnNavyMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp)
+                        )
+                    }
+                }
+                item {
+                    FilledTonalButton(
+                        onClick = onRestore,
+                        enabled = !plus.isWorking,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                            .transformedHeight(this, transformationSpec),
+                        transformation = SurfaceTransformation(transformationSpec)
+                    ) {
+                        Text(
+                            text = "Restore Purchases",
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            plus.message?.let { feedback ->
+                item {
+                    Text(
+                        text = feedback,
+                        fontSize = 11.sp,
+                        color = Lime,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    )
+                }
+            }
+            item {
+                Text(
+                    text = "Auto-renews via Google Play until cancelled in Google Play subscription settings.",
+                    fontSize = 10.sp,
+                    color = OnNavyMuted,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findWearActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findWearActivity()
+    else -> null
 }
 
 @Composable

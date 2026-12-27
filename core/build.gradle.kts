@@ -23,6 +23,7 @@ dependencies {
     api(libs.okhttp)
     api(libs.kotlinx.coroutines.android)
     api(libs.kotlinx.serialization.json)
+    api(libs.play.billing.ktx)
 
     testImplementation(libs.junit)
 }

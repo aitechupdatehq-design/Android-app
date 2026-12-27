@@ -26,7 +26,8 @@ data class RemoteConfigSet(
     val updateMessage: String? = null,
     val links: Links? = null,
     val support: Support? = null,
-    val banner: Banner? = null
+    val banner: Banner? = null,
+    val plus: Plus? = null
 ) {
     @Serializable
     data class Links(
@@ -55,6 +56,13 @@ data class RemoteConfigSet(
         val id: String? = null,
         val text: String? = null,
         val linkURL: String? = null
+    )
+
+    @Serializable
+    data class Plus(
+        val earlyAccessHours: Int? = null,
+        val freeArchiveLimit: Int? = null,
+        val showTrialCopy: Boolean? = null
     )
 
     fun validated(): RemoteConfigSet? {
@@ -92,6 +100,10 @@ data class RemoteConfigSet(
     val donateCardUrl: String get() = safeUrl(links?.donateCard) ?: ChannelLinks.DONATE_CARD
     val merchStoreUrl: String get() = safeUrl(links?.merchStore) ?: ChannelLinks.MERCH_STORE
 
+    val plusShowTrialCopy: Boolean get() = plus?.showTrialCopy == true
+    val plusEarlyAccessHours: Int get() = plus?.earlyAccessHours ?: 24
+    val plusFreeArchiveLimit: Int get() = plus?.freeArchiveLimit ?: 20
+
     val supportIntro: String
         get() = support?.intro?.takeIf { it.isNotBlank() } ?: DEFAULT_SUPPORT_INTRO
 
@@ -128,7 +140,7 @@ data class RemoteConfigSet(
     companion object {
         const val SUPPORTED_SCHEMA_VERSION = 1
         private const val DEFAULT_SUPPORT_INTRO =
-            "The channel is free for everyone, and it stays that way. If it has helped you, a one-time donation or merch order helps keep it going — no hype, no pressure."
+            "The channel is free for everyone, and it stays that way. If it has helped you, a membership or a one-time donation helps keep it going — no hype, no pressure."
 
         val DEFAULT = RemoteConfigSet(
             schemaVersion = SUPPORTED_SCHEMA_VERSION,
@@ -149,7 +161,8 @@ data class RemoteConfigSet(
                 merchTrackingNote = ChannelLinks.MERCH_TRACKING_NOTE,
                 supportEmail = ChannelLinks.EMAIL
             ),
-            banner = Banner(enabled = false, id = "", text = "", linkURL = null)
+            banner = Banner(enabled = false, id = "", text = "", linkURL = null),
+            plus = Plus(earlyAccessHours = 24, freeArchiveLimit = 20, showTrialCopy = false)
         )
     }
 }

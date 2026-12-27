@@ -32,6 +32,7 @@ fun MoreScreen(
 ) {
     val context = LocalContext.current
     val config by viewModel.config.collectAsState()
+    val plus by viewModel.membership.state.collectAsState()
 
     Column(
         modifier = modifier
@@ -45,7 +46,15 @@ fun MoreScreen(
         MoreRow("Merch store", "Made-to-order tees, hoodies, mugs, and gear", {
             IntentHelper.openExternalUrl(context, config.merchStoreUrl)
         })
-        MoreRow("Support the channel", "Merch, one-time donations, and help", onSupport)
+        MoreRow(
+            title = "AI Tech Update Plus & Support",
+            subtitle = if (plus.isSupporter) {
+                "Supporter active · merch, one-time donations, and help"
+            } else {
+                "Monthly or annual Plus membership, merch, donations, and help"
+            },
+            onClick = onSupport
+        )
         MoreRow("Contact", "Publisher details and editorial guidelines", onContact)
         MoreRow("Privacy policy", "How this app handles data on your device", {
             IntentHelper.openExternalUrl(context, config.privacyUrl)
@@ -57,7 +66,7 @@ fun MoreScreen(
             Text("Channel")
         }
         Text(
-            text = "Accounts, synced bookmarks, story alerts, and Plus membership are not in this Android build yet.",
+            text = "Accounts, synced bookmarks, and push story alerts are still ahead.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp)

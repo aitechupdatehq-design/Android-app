@@ -58,22 +58,22 @@ RUMOUR filled amber `#F59E0B`, REPORTED outline. Background navy `#07182B`.
   original source.
 - **More** — About, Settings (text size, refresh-on-launch, clear cache,
   refresh, story count), saved stories (with type filters and clear all),
-  **Merch store** (`aitechupdate-merch.netlify.app` with shipping/tracking
-  note), support donations, privacy policy, and the contact page required
-  for a news app.
+  **AI Tech Update Plus** (monthly & annual subscriptions via Google Play
+  Billing Library 9.2.1, matching iOS product IDs), **Merch store**
+  (`aitechupdate-merch.netlify.app` with shipping/tracking note), support
+  donations, privacy policy, and the contact page required for a news app.
 - Saved stories stay on this phone. They are not synced to an account.
 
 ## Not in this build
 
-Accounts, synced bookmarks, story alerts, support chat, and Plus membership
-(Google Play Billing) are still ahead.
+Accounts, synced bookmarks, push story alerts, and support chat are still ahead.
 
 ## Modules
 
-- `:core` — shared feed models, `RemoteConfig`, HTTPS/YouTube-ID validation, OkHttp repositories, disk cache, brand colors, and safe intent helpers.
-- `:app` — phone and tablet app (`versionCode = 8`, `versionName = "3.4"`).
-- `:wear` — standalone Wear OS watch app (`versionCode = 1000008`, `versionName = "3.4"`).
-- `:tv` — Android TV / Google TV Leanback app (`versionCode = 2000008`, `versionName = "3.4"`).
+- `:core` — shared feed models, `RemoteConfig`, `PlusMembershipManager` (Google Play Billing 9.2.1), HTTPS/YouTube-ID validation, OkHttp repositories, disk cache, brand colors, and safe intent helpers.
+- `:app` — phone and tablet app (`versionCode = 9 + PROJECT_BUILD_NUMBER`, `versionName = "3.4"`).
+- `:wear` — standalone Wear OS watch app (`versionCode = 1000009 + PROJECT_BUILD_NUMBER`, `versionName = "3.4"`).
+- `:tv` — Android TV / Google TV Leanback app (`versionCode = 2000009 + PROJECT_BUILD_NUMBER`, `versionName = "3.4"`).
 
 All three apps share `applicationId = "com.aitechupdate.app"` so they distribute under one Google Play listing.
 

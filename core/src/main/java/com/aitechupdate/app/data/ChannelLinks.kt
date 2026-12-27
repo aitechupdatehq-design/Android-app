@@ -16,4 +16,7 @@ object ChannelLinks {
     const val MERCH_TRACKING_NOTE =
         "Shopping in the merch store? Every order includes tracking — when your order ships, we'll email you the tracking link."
     const val EMAIL = "aitechupdatehq@gmail.com"
+    const val PLAY_SUBSCRIPTIONS =
+        "https://play.google.com/store/account/subscriptions?package=com.aitechupdate.app"
+    const val PLAY_TERMS = "https://play.google.com/about/play-terms/"
 }

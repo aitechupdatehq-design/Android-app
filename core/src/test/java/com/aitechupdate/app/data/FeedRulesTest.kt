@@ -76,6 +76,32 @@ class FeedRulesTest {
         assertEquals(ChannelLinks.MERCH_TRACKING_NOTE, RemoteConfigSet.DEFAULT.merchTrackingNote)
     }
 
+    @Test
+    fun plusProductIdsAndRemoteConfigMatchAppleParity() {
+        assertEquals(
+            "com.aitechupdate.app.plus.monthly",
+            com.aitechupdate.app.billing.PlusProducts.MONTHLY_PRODUCT_ID
+        )
+        assertEquals(
+            "com.aitechupdate.app.plus.annual",
+            com.aitechupdate.app.billing.PlusProducts.ANNUAL_PRODUCT_ID
+        )
+        assertEquals(2, com.aitechupdate.app.billing.PlusProducts.ALL_PRODUCT_IDS.size)
+
+        val config = RemoteConfigSet(
+            schemaVersion = 1,
+            plus = RemoteConfigSet.Plus(
+                earlyAccessHours = 24,
+                freeArchiveLimit = 20,
+                showTrialCopy = true
+            )
+        ).validated()
+        assertTrue(config?.plusShowTrialCopy == true)
+        assertEquals(24, config?.plusEarlyAccessHours)
+        assertEquals(20, config?.plusFreeArchiveLimit)
+        assertFalse(RemoteConfigSet.DEFAULT.plusShowTrialCopy)
+    }
+
     private fun story(
         category: String = "apple",
         type: String = "article",

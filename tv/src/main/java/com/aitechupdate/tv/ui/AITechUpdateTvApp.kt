@@ -1,5 +1,8 @@
 package com.aitechupdate.tv.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,6 +38,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -54,8 +58,12 @@ import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import com.aitechupdate.app.billing.PlusPlan
+import com.aitechupdate.app.billing.PlusProducts
+import com.aitechupdate.app.billing.PlusUiState
 import com.aitechupdate.app.data.ChannelLinks
 import com.aitechupdate.app.data.FeedCategory
+import com.aitechupdate.app.data.RemoteConfigSet
 import com.aitechupdate.app.data.Story
 import com.aitechupdate.tv.ui.theme.Amber
 import com.aitechupdate.tv.ui.theme.Lime
@@ -72,6 +80,7 @@ fun AITechUpdateTvApp(viewModel: TvFeedViewModel = viewModel()) {
     val config by viewModel.config.collectAsState()
     val refreshing by viewModel.refreshing.collectAsState()
     val category by viewModel.category.collectAsState()
+    val plus by viewModel.membership.state.collectAsState()
 
     Surface(modifier = Modifier.fillMaxSize()) {
         NavHost(
@@ -87,9 +96,21 @@ fun AITechUpdateTvApp(viewModel: TvFeedViewModel = viewModel()) {
                     config = config,
                     category = category,
                     refreshing = refreshing,
+                    isSupporter = plus.isSupporter,
                     onSelectCategory = viewModel::selectCategory,
                     onRefresh = viewModel::refresh,
+                    onOpenPlus = { navController.navigate("plus") },
                     onStoryClick = { id -> navController.navigate("story/${Uri.encode(id)}") }
+                )
+            }
+            composable("plus") {
+                TvPlusScreen(
+                    plus = plus,
+                    config = config,
+                    onRefresh = { viewModel.membership.refresh() },
+                    onPurchase = { activity, plan -> viewModel.membership.purchase(activity, plan) },
+                    onRestore = { viewModel.membership.restore() },
+                    onBack = { navController.popBackStack() }
                 )
             }
             composable(
@@ -118,11 +139,13 @@ fun AITechUpdateTvApp(viewModel: TvFeedViewModel = viewModel()) {
 @Composable
 private fun TvBrowseScreen(
     state: TvFeedState,
-    config: com.aitechupdate.app.data.RemoteConfigSet,
+    config: RemoteConfigSet,
     category: FeedCategory,
     refreshing: Boolean,
+    isSupporter: Boolean,
     onSelectCategory: (FeedCategory) -> Unit,
     onRefresh: () -> Unit,
+    onOpenPlus: () -> Unit,
     onStoryClick: (String) -> Unit
 ) {
     val retryFocus = remember { FocusRequester() }
@@ -211,6 +234,9 @@ private fun TvBrowseScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = Lime
                             )
+                            if (isSupporter) {
+                                TvLabelChip("Supporter")
+                            }
                             Text(
                                 text = "${ChannelLinks.HANDLE} · no hype, no fluff",
                                 style = MaterialTheme.typography.bodyMedium,
@@ -267,6 +293,9 @@ private fun TvBrowseScreen(
                                 enabled = !refreshing
                             ) {
                                 Text(if (refreshing) "Refreshing…" else "Refresh")
+                            }
+                            OutlinedButton(onClick = onOpenPlus) {
+                                Text(if (isSupporter) "Plus ✓" else "Plus")
                             }
                         }
                     }
@@ -541,7 +570,8 @@ private fun TvLabelChip(label: String) {
     val fg: Color
     val borderColor: Color?
     when {
-        label.contains("Confirmed", ignoreCase = true) -> {
+        label.contains("Confirmed", ignoreCase = true) ||
+            label.equals("Supporter", ignoreCase = true) -> {
             bg = Lime
             fg = Navy
             borderColor = null
@@ -581,4 +611,188 @@ private fun TvLabelChip(label: String) {
             color = fg
         )
     }
+}
+
+@Composable
+private fun TvPlusScreen(
+    plus: PlusUiState,
+    config: RemoteConfigSet,
+    onRefresh: () -> Unit,
+    onPurchase: (Activity, PlusPlan) -> Unit,
+    onRestore: () -> Unit,
+    onBack: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = context.findTvActivity()
+    val primaryFocus = remember { FocusRequester() }
+    val showTrialCopy = config.plusShowTrialCopy && plus.hasMonthlyFreeTrial
+
+    LaunchedEffect(Unit) {
+        onRefresh()
+        try { primaryFocus.requestFocus() } catch (_: IllegalStateException) {}
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Navy)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 56.dp, vertical = 36.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = PlusProducts.TITLE,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = Lime
+            )
+            if (plus.isSupporter) {
+                TvLabelChip("Supporter")
+            }
+        }
+
+        Text(
+            text = PlusProducts.INTRO,
+            style = MaterialTheme.typography.bodyLarge,
+            color = OnNavyMuted,
+            modifier = Modifier.widthIn(max = 760.dp)
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PlusProducts.BENEFITS.forEach { benefit ->
+                Text(
+                    text = "✓  $benefit",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnNavy,
+                    modifier = Modifier.widthIn(max = 760.dp)
+                )
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+
+        when {
+            plus.isSupporter -> {
+                Text(
+                    text = "You're a supporter — thank you.",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Lime
+                )
+                Text(
+                    text = "Manage or cancel anytime in Google Play subscription settings.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnNavyMuted
+                )
+                OutlinedButton(
+                    onClick = onBack,
+                    modifier = Modifier.focusRequester(primaryFocus)
+                ) {
+                    Text("Back")
+                }
+            }
+
+            plus.hasAnyPlan -> {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    plus.monthlyPlan?.let { monthly ->
+                        Button(
+                            onClick = { activity?.let { onPurchase(it, monthly) } },
+                            enabled = !plus.isWorking && activity != null,
+                            modifier = Modifier.focusRequester(primaryFocus)
+                        ) {
+                            Text(
+                                if (showTrialCopy) {
+                                    "Start free trial — ${monthly.formattedPrice}/mo"
+                                } else {
+                                    "Subscribe — ${monthly.formattedPrice}/mo"
+                                }
+                            )
+                        }
+                    }
+                    plus.annualPlan?.let { annual ->
+                        val mod = if (plus.monthlyPlan == null) {
+                            Modifier.focusRequester(primaryFocus)
+                        } else {
+                            Modifier
+                        }
+                        OutlinedButton(
+                            onClick = { activity?.let { onPurchase(it, annual) } },
+                            enabled = !plus.isWorking && activity != null,
+                            modifier = mod
+                        ) {
+                            Text("Subscribe — ${annual.formattedPrice}/yr")
+                        }
+                    }
+                    OutlinedButton(
+                        onClick = onRestore,
+                        enabled = !plus.isWorking
+                    ) {
+                        Text("Restore Purchases")
+                    }
+                    OutlinedButton(onClick = onBack) {
+                        Text("Back")
+                    }
+                }
+                if (plus.annualPlan != null) {
+                    Text(
+                        text = PlusProducts.ANNUAL_SAVINGS_NOTE,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = OnNavyMuted
+                    )
+                }
+            }
+
+            else -> {
+                Text(
+                    text = if (plus.isLoadingProducts) {
+                        "Checking Google Play membership plans…"
+                    } else {
+                        "Membership isn't available right now — please check back soon."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnNavyMuted
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    OutlinedButton(
+                        onClick = onRestore,
+                        enabled = !plus.isWorking,
+                        modifier = Modifier.focusRequester(primaryFocus)
+                    ) {
+                        Text("Restore Purchases")
+                    }
+                    OutlinedButton(onClick = onBack) {
+                        Text("Back")
+                    }
+                }
+            }
+        }
+
+        plus.message?.let { feedback ->
+            Text(
+                text = feedback,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Lime
+            )
+        }
+
+        Text(
+            text = PlusProducts.renewalDisclosure(showTrialCopy),
+            style = MaterialTheme.typography.bodySmall,
+            color = OnNavyMuted,
+            modifier = Modifier.widthIn(max = 760.dp)
+        )
+    }
+}
+
+private tailrec fun Context.findTvActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findTvActivity()
+    else -> null
 }

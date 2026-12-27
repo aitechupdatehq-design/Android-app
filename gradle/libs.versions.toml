@@ -12,6 +12,7 @@ coil = "3.6.3"
 okhttp = "5.5.1"
 coroutines = "1.11.0"
 serializationJson = "1.13.0"
+playBilling = "9.2.1"
 junit = "4.13.2"
 
 [libraries]
@@ -36,6 +37,7 @@ coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp"
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "serializationJson" }
+play-billing-ktx = { group = "com.android.billingclient", name = "billing-ktx", version.ref = "playBilling" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]
