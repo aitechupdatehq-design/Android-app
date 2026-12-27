@@ -14,6 +14,7 @@ workflows:
       - app/build/outputs/apk/debug/*.apk
       - wear/build/outputs/apk/debug/*.apk
       - tv/build/outputs/apk/debug/*.apk
+
   android-release:
     name: AI Tech Update — release AABs (phone, Wear OS, TV)
     instance_type: linux
@@ -26,6 +27,58 @@ workflows:
       - name: Build release app bundles
         script: ./gradlew :app:bundleRelease :wear:bundleRelease :tv:bundleRelease
     artifacts:
+      - app/build/outputs/bundle/release/*.aab
+      - wear/build/outputs/bundle/release/*.aab
+      - tv/build/outputs/bundle/release/*.aab
+      - app/build/outputs/native-debug-symbols/release/*.zip
+      - wear/build/outputs/native-debug-symbols/release/*.zip
+      - tv/build/outputs/native-debug-symbols/release/*.zip
+      - app/build/outputs/mapping/release/mapping.txt
+      - wear/build/outputs/mapping/release/mapping.txt
+      - tv/build/outputs/mapping/release/mapping.txt
+
+  generate-keystore-and-sign:
+    name: One-time — generate upload keystore & sign AABs (phone, Wear OS, TV)
+    instance_type: linux
+    max_build_duration: 30
+    environment:
+      java: 17
+    scripts:
+      - name: Generate upload keystore (requires secret AITECH_KEYSTORE_PASSWORD)
+        script: |
+          if [ -z "${AITECH_KEYSTORE_PASSWORD:-}" ] || [ ${#AITECH_KEYSTORE_PASSWORD} -lt 6 ]; then
+            echo "ERROR: Add AITECH_KEYSTORE_PASSWORD (6+ chars, marked Secret) in Codemagic Environment variables first."
+            exit 1
+          fi
+          mkdir -p signing-output
+          rm -f signing-output/aitechupdate-upload.jks
+          keytool -genkeypair -v \
+            -keystore signing-output/aitechupdate-upload.jks \
+            -storepass:env AITECH_KEYSTORE_PASSWORD \
+            -keypass:env AITECH_KEYSTORE_PASSWORD \
+            -alias upload \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=AI Tech Update, O=AiTechUpdate, L=Hamilton, ST=Ontario, C=CA"
+      - name: Build and sign release AABs
+        script: |
+          export AITECH_KEYSTORE="$CM_BUILD_DIR/signing-output/aitechupdate-upload.jks"
+          export AITECH_KEY_ALIAS="upload"
+          export AITECH_KEY_PASSWORD="$AITECH_KEYSTORE_PASSWORD"
+          ./gradlew :app:bundleRelease :wear:bundleRelease :tv:bundleRelease
+      - name: Verify signatures on all three AABs
+        script: |
+          for f in \
+            app/build/outputs/bundle/release/app-release.aab \
+            wear/build/outputs/bundle/release/wear-release.aab \
+            tv/build/outputs/bundle/release/tv-release.aab; do
+            echo "Verifying $f..."
+            jarsigner -verify "$f" | grep -q "jar verified." || { echo "ERROR: $f is not verified!"; exit 1; }
+          done
+          echo "All three AABs are signed and verified!"
+    artifacts:
+      - signing-output/aitechupdate-upload.jks
       - app/build/outputs/bundle/release/*.aab
       - wear/build/outputs/bundle/release/*.aab
       - tv/build/outputs/bundle/release/*.aab

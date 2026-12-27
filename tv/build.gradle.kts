@@ -18,21 +18,29 @@ android {
         versionName = "3.4"
     }
 
+    val releaseKeystorePath = System.getenv("AITECH_KEYSTORE")
+        ?: System.getenv("CM_KEYSTORE_PATH")
+    val releaseKeystorePassword = System.getenv("AITECH_KEYSTORE_PASSWORD")
+        ?: System.getenv("CM_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("AITECH_KEY_ALIAS")
+        ?: System.getenv("CM_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("AITECH_KEY_PASSWORD")
+        ?: System.getenv("CM_KEY_PASSWORD")
+
     signingConfigs {
         create("release") {
-            val ks = System.getenv("AITECH_KEYSTORE")
-            if (ks != null) {
-                storeFile = file(ks)
-                storePassword = System.getenv("AITECH_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("AITECH_KEY_ALIAS")
-                keyPassword = System.getenv("AITECH_KEY_PASSWORD")
+            if (!releaseKeystorePath.isNullOrBlank()) {
+                storeFile = file(releaseKeystorePath)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
             }
         }
     }
 
     buildTypes {
         release {
-            if (System.getenv("AITECH_KEYSTORE") != null) {
+            if (!releaseKeystorePath.isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
             isMinifyEnabled = true
