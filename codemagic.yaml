@@ -21,6 +21,8 @@ workflows:
     max_build_duration: 30
     environment:
       java: 17
+      android_signing:
+        - aitechupdate_upload
     scripts:
       - name: Run shared unit tests
         script: ./gradlew :core:testDebugUnitTest :app:testDebugUnitTest
@@ -37,8 +39,34 @@ workflows:
       - wear/build/outputs/mapping/release/mapping.txt
       - tv/build/outputs/mapping/release/mapping.txt
 
+  export-upload-cert:
+    name: Export upload_certificate.pem for Google Play key reset
+    instance_type: linux
+    max_build_duration: 15
+    environment:
+      java: 17
+      android_signing:
+        - aitechupdate_upload
+    scripts:
+      - name: Export public upload certificate (PEM)
+        script: |
+          if [ -z "${CM_KEYSTORE_PATH:-}" ] || [ ! -f "$CM_KEYSTORE_PATH" ]; then
+            echo "ERROR: Android keystore 'aitechupdate_upload' not found. Upload it in Team settings -> codemagic.yaml settings -> Code signing identities -> Android keystores."
+            exit 1
+          fi
+          mkdir -p signing-output
+          keytool -export -rfc \
+            -keystore "$CM_KEYSTORE_PATH" \
+            -storepass:env CM_KEYSTORE_PASSWORD \
+            -alias "$CM_KEY_ALIAS" \
+            -file signing-output/upload_certificate.pem
+          echo "=== Certificate fingerprints (public) ==="
+          keytool -printcert -file signing-output/upload_certificate.pem | grep -E "SHA1:|SHA256:|Valid from:"
+    artifacts:
+      - signing-output/upload_certificate.pem
+
   generate-keystore-and-sign:
-    name: One-time — generate upload keystore & sign AABs (phone, Wear OS, TV)
+    name: One-time — generate upload keystore & sign AABs (DO NOT RE-RUN if keystore exists)
     instance_type: linux
     max_build_duration: 30
     environment:
